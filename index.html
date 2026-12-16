@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador IBGE — Recenseador (FGV 2021 & IBADE 2019)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Cabeçalho -->
+  <header class="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-blue-500/20 border border-blue-400/30 flex items-center justify-center shrink-0">
+          <span class="font-extrabold text-sm tracking-tight text-blue-200">IBGE</span>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight">Simulador Recenseador — IBGE</h1>
+            <span id="badgeProvaAtual" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-200 border border-blue-400/30">
+              FGV • 2021 (Tipo 1)
+            </span>
+          </div>
+          <p id="subtituloProva" class="text-xs text-slate-300 hidden sm:block">Resolução interativa, cronômetro e análise por disciplina</p>
+        </div>
+      </div>
+
+      <!-- Temporizador e Controles -->
+      <div class="flex items-center gap-2.5 ml-auto">
+        <div id="timerBox" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z" />
+          </svg>
+          <span id="timerDisplay" class="font-mono-num text-sm font-bold text-white">04:00:00</span>
+          <button id="btnToggleTimer" type="button" title="Pausar/Retomar"
+            class="text-[11px] px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold cursor-pointer">
+            Pausar
+          </button>
+        </div>
+
+        <select id="selectDuracao" title="Duração do simulado"
+          class="rounded-xl bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-200 px-2.5 py-2 focus:outline-none">
+          <option value="14400" selected>4h 00m</option>
+          <option value="10800">3h 00m</option>
+          <option value="7200">2h 00m</option>
+          <option value="3600">1h 00m</option>
+        </select>
+
+        <button id="btnFinalizar" type="button"
+          class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition shadow-sm cursor-pointer">
+          Finalizar Prova
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- Barra de Seleção de Prova e Sorteio Aleatório -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 mb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div class="flex flex-wrap items-center gap-3">
+        <div>
+          <label for="selectBancaProva" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+            Origem das Questões
+          </label>
+          <select id="selectBancaProva"
+            class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 focus:border-blue-500 focus:bg-white focus:outline-none">
+            <option value="ALL">Ambas (FGV 2021 + IBADE 2019 — 100 questões)</option>
+            <option value="FGV_2021">FGV 2021 — Edital 10/2021 (50 questões)</option>
+            <option value="IBADE_2019">IBADE 2019 — Censo Exp. Prova X (50 questões)</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="selectQtdAleatoria" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+            Modo de Seleção
+          </label>
+          <select id="selectQtdAleatoria"
+            class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 focus:border-blue-500 focus:bg-white focus:outline-none">
+            <option value="RANDOM_20" selected>Aleatório • 20 questões</option>
+            <option value="RANDOM_30">Aleatório • 30 questões</option>
+            <option value="RANDOM_50">Aleatório • 50 questões</option>
+            <option value="ALL_SHUFFLED">Todas embaralhadas</option>
+            <option value="SEQUENTIAL">Ordem original da prova</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <button id="btnSortearNova" type="button"
+          class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white shadow-sm transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          Sortear Novo Simulado
+        </button>
+      </div>
+    </section>
+
+    <!-- Painel de Análise (Exibido ao finalizar) -->
+    <section id="painelResultado" class="hidden mb-8 space-y-6">
+      <div class="bg-white rounded-2xl shadow-md border border-slate-200 p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-5 border-b border-slate-100">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-blue-700">Análise de Desempenho</span>
+            <h2 class="text-2xl font-extrabold text-slate-900 mt-0.5">Resultado do Simulado</h2>
+            <p id="resumoTempoGasto" class="text-xs text-slate-500 mt-1">Tempo utilizado: 00:00:00</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="btnRevisarTodas" type="button"
+              class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 cursor-pointer">
+              Ver Gabarito
+            </button>
+            <button id="btnRefazerErradas" type="button"
+              class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-100 hover:bg-amber-200 text-amber-900 cursor-pointer">
+              Refazer Erradas / Brancas
+            </button>
+            <button id="btnNovoSimulado" type="button"
+              class="px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white cursor-pointer">
+              Novo Sorteio
+            </button>
+          </div>
+        </div>
+
+        <!-- KPIs -->
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-4 my-5">
+          <div class="p-4 rounded-xl bg-blue-50 border border-blue-100">
+            <span class="text-xs font-semibold text-blue-700 block">Aproveitamento</span>
+            <span id="statAproveitamento" class="font-mono-num text-2xl font-extrabold text-blue-950 mt-1 block">0,0%</span>
+          </div>
+          <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-100">
+            <span class="text-xs font-semibold text-emerald-700 block">Acertos</span>
+            <span id="statAcertos" class="font-mono-num text-2xl font-extrabold text-emerald-900 mt-1 block">0</span>
+          </div>
+          <div class="p-4 rounded-xl bg-rose-50 border border-rose-100">
+            <span class="text-xs font-semibold text-rose-700 block">Erros</span>
+            <span id="statErros" class="font-mono-num text-2xl font-extrabold text-rose-900 mt-1 block">0</span>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-100 border border-slate-200">
+            <span class="text-xs font-semibold text-slate-600 block">Em Branco</span>
+            <span id="statBranco" class="font-mono-num text-2xl font-extrabold text-slate-800 mt-1 block">0</span>
+          </div>
+          <div class="p-4 rounded-xl bg-amber-50 border border-amber-100 col-span-2 sm:col-span-1">
+            <span class="text-xs font-semibold text-amber-800 block">Anuladas</span>
+            <span id="statAnuladas" class="font-mono-num text-2xl font-extrabold text-amber-950 mt-1 block">0</span>
+          </div>
+        </div>
+
+        <!-- Desempenho por Disciplina -->
+        <h3 class="text-sm font-bold uppercase tracking-wider text-slate-700 mb-3">Desempenho por Disciplina</h3>
+        <div id="gridDisciplinas" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- Layout Principal: Questões (Esquerda) + Mapa de Questões (Direita) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Coluna de Questões -->
+      <section class="lg:col-span-8 space-y-5">
+        <!-- Barra de Filtros -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-1.5" id="filtrosDisciplina">
+            <button data-disc="ALL" class="filtro-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white cursor-pointer">Todas</button>
+            <button data-disc="Língua Portuguesa" class="filtro-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">Português</button>
+            <button data-disc="Matemática" class="filtro-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">Matemática</button>
+            <button data-disc="Ética no Serviço Público" class="filtro-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">Ética</button>
+            <button data-disc="Conhecimentos Técnicos" class="filtro-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">Conhec. Técnicos</button>
+          </div>
+
+          <div class="text-xs font-semibold text-slate-500">
+            Respondidas: <span id="contadorRespondidas" class="font-mono-num text-slate-900 font-bold">0/20</span>
+          </div>
+        </div>
+
+        <!-- Lista de Questões -->
+        <div id="listaQuestoes" class="space-y-4"></div>
+      </section>
+
+      <!-- Coluna Lateral: Mapa / Gabarito Rápido -->
+      <aside class="lg:col-span-4 lg:sticky lg:top-20 space-y-4">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-700">Mapa do Simulado</h2>
+            <span id="totalQuestoesMapa" class="text-[11px] font-mono-num text-slate-500">20 questões</span>
+          </div>
+
+          <div id="mapaQuestoes" class="grid grid-cols-10 gap-1.5"></div>
+
+          <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap gap-3 text-[11px] text-slate-600">
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-blue-600 inline-block"></span>Respondida</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-100 border border-amber-400 inline-block"></span>Revisão</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-slate-100 border border-slate-300 inline-block"></span>Em branco</span>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    const BANCO_QUESTOES = [
+      // ================= FGV 2021 (Edital 10/2021 - Tipo 1) =================
+      { id: "FGV21-01", banca: "FGV 2021", numOriginal: 1, disc: "Língua Portuguesa", gabarito: "B",
+        enunciado: '"Há sempre uma casca de banana perto do local de uma tragédia."\n\nNessa frase, a casca de banana significa',
+        opcoes: { A: "distração de alguém.", B: "perigo de acidente.", C: "desprezo por normas de educação.", D: "falta de cuidado ao andar na rua.", E: "intenção de criar um problema." } },
+      { id: "FGV21-02", banca: "FGV 2021", numOriginal: 2, disc: "Língua Portuguesa", gabarito: "A",
+        enunciado: 'Um jogador de futebol, que jogava fora do país, declarou: "Neste país é que é bom. Aqui a gente recebe semanalmente, de 15 em 15 dias".\n\nEssa frase significa que, nesse país,',
+        opcoes: { A: "os salários são pagos com atraso.", B: "todos os jogadores recebem em dia.", C: "os pagamentos são feitos semanalmente.", D: "os salários nunca são pagos.", E: "só ao final de cada mês os salários são quitados." } },
+      { id: "FGV21-03", banca: "FGV 2021", numOriginal: 3, disc: "Língua Portuguesa", gabarito: "D",
+        enunciado: 'Um milionário famoso declarou certa vez: "Pinto os cabelos de preto para os encontros amorosos e de branco para as reuniões de negócios".\n\nNesse caso, as imagens que esse milionário está tentando criar no interlocutor são, respectivamente, de',
+        opcoes: { A: "energia / consideração.", B: "beleza / atração física.", C: "riqueza / respeito.", D: "juventude / experiência.", E: "pressa / vagarosidade." } },
+      { id: "FGV21-04", banca: "FGV 2021", numOriginal: 4, disc: "Língua Portuguesa", gabarito: "C",
+        enunciado: 'Um famoso ator de cinema declarou: "Eu tive uma grande vantagem que os meus filhos não tiveram. Eu nasci pobre."\n\nDeduz-se dessa frase que esse ator',
+        opcoes: { A: "foi sempre muito infeliz.", B: "viveu na pobreza toda a vida.", C: "enriqueceu em sua profissão.", D: "não teve filhos.", E: "casou-se e melhorou de vida." } },
+      { id: "FGV21-05", banca: "FGV 2021", numOriginal: 5, disc: "Língua Portuguesa", gabarito: "D",
+        enunciado: "Assinale a frase abaixo em que não se cometeu nenhum erro ortográfico.",
+        opcoes: { A: "Meu filho ainda é adolecente.", B: "Nada todos os dias na picina.", C: "Xingou os adversários de facistas.", D: "Toda regra tem exceção.", E: "Ninguém nace feliz ou infeliz." } },
+      { id: "FGV21-06", banca: "FGV 2021", numOriginal: 6, disc: "Língua Portuguesa", gabarito: "E",
+        enunciado: "Muitas palavras em língua portuguesa são formadas com o sufixo -ada, que possui significados diferentes.\n\nAssinale a opção em que todas as palavras mostram esse sufixo com o mesmo valor.",
+        opcoes: { A: "Garotada / peneirada.", B: "Laranjada / cadeirada.", C: "Peixada / estudantada.", D: "Vassourada / sujeirada.", E: "Caminhada / caçada." } },
+      { id: "FGV21-07", banca: "FGV 2021", numOriginal: 7, disc: "Língua Portuguesa", gabarito: "B",
+        enunciado: 'Jesus Cristo afirma num dos evangelhos: "Não pode a árvore boa dar maus frutos; nem pode a árvore ruim dar bons frutos".\n\nTratando-se de uma mensagem moral, o que Jesus Cristo está querendo destacar é',
+        opcoes: { A: "o trabalho agrícola eficiente.", B: "a força dos bons exemplos.", C: "a necessidade de fazer justiça.", D: "a dignidade de fazer caridade.", E: "o compromisso de ter filhos." } },
+      { id: "FGV21-08", banca: "FGV 2021", numOriginal: 8, disc: "Língua Portuguesa", gabarito: "A",
+        enunciado: 'Um escritor francês compôs o seguinte pensamento: "No fim do dia, não lhes perguntaram o que tinham pensado, mas o que tinham feito".\n\nNesse caso, segundo esse autor,',
+        opcoes: { A: "as ações são mais importantes que os pensamentos.", B: "todos devemos trabalhar todos os dias.", C: "é necessário pensar antes de agir.", D: "ações sem reflexão são perigosas.", E: "pensar e agir são ações simultâneas." } },
+      { id: "FGV21-09", banca: "FGV 2021", numOriginal: 9, disc: "Língua Portuguesa", gabarito: "A",
+        enunciado: 'Um filósofo disse: "Como saber tudo sem envelhecer?"\n\nCom essa frase, esse filósofo nos diz que',
+        opcoes: { A: "a experiência de vida tudo ensina.", B: "a longa vida permite mais estudo.", C: "a velhice favorece a reflexão.", D: "a idade avançada nos ensina paciência.", E: "saber tudo é impossível." } },
+      { id: "FGV21-10", banca: "FGV 2021", numOriginal: 10, disc: "Língua Portuguesa", gabarito: "E",
+        enunciado: '"É um paradoxo que a ideia de ter vida longa agrade a todos, e a ideia de envelhecer não agrade a ninguém".\n\nEssas ideias formam um paradoxo porque',
+        opcoes: { A: "pode-se ter vida longa sem envelhecer.", B: "muitos envelhecem fisicamente ainda jovens.", C: "nem todos se alegram ao viver muito.", D: "algumas pessoas têm prazer na velhice.", E: "não se pode ter vida longa sem envelhecer." } },
+      { id: "FGV21-11", banca: "FGV 2021", numOriginal: 11, disc: "Matemática", gabarito: "E",
+        enunciado: "Considere a igualdade 2/5 + 3/8 = x/200.\n\nA soma dos algarismos do número x é",
+        opcoes: { A: "7.", B: "8.", C: "9.", D: "10.", E: "11." } },
+      { id: "FGV21-12", banca: "FGV 2021", numOriginal: 12, disc: "Matemática", gabarito: "D",
+        enunciado: "Um artigo que custava R$ 450,00 foi comprado por R$ 378,00.\n\nO desconto dado nessa compra foi de",
+        opcoes: { A: "10%.", B: "12%.", C: "14%.", D: "16%.", E: "18%." } },
+      { id: "FGV21-13", banca: "FGV 2021", numOriginal: 13, disc: "Matemática", gabarito: "B",
+        enunciado: "A altura de um retângulo é o dobro de sua base e seu perímetro mede 84 cm.\n\nA área desse retângulo em cm² é",
+        opcoes: { A: "338.", B: "392.", C: "450.", D: "882.", E: "1568." } },
+      { id: "FGV21-14", banca: "FGV 2021", numOriginal: 14, disc: "Matemática", gabarito: "C",
+        enunciado: "Considere o comprimento de 1 milha igual a 1610 metros. Um avião está voando com velocidade de 500 milhas por hora.\n\nEssa velocidade em quilômetros por minuto é, aproximadamente, igual a",
+        opcoes: { A: "10,6.", B: "12,2.", C: "13,4.", D: "14,8.", E: "16,0." } },
+      { id: "FGV21-15", banca: "FGV 2021", numOriginal: 15, disc: "Matemática", gabarito: "E",
+        enunciado: "Em uma função do 1º grau y = f(x), sabe-se que f(0) = 4 e f(-1) = -3.\n\nO valor de f(1) é",
+        opcoes: { A: "3.", B: "5.", C: "7.", D: "9.", E: "11." } },
+      { id: "FGV21-16", banca: "FGV 2021", numOriginal: 16, disc: "Matemática", gabarito: "C",
+        enunciado: "Na função afim y = ax + b, cujo gráfico é uma reta decrescente que intercepta o eixo y acima da origem (b > 0),\n\nÉ correto afirmar que",
+        opcoes: { A: "a > 0 e b > 0.", B: "a > 0 e b < 0.", C: "a < 0 e b > 0.", D: "a < 0 e b < 0.", E: "a > b." } },
+      { id: "FGV21-17", banca: "FGV 2021", numOriginal: 17, disc: "Matemática", gabarito: "*",
+        enunciado: "As medidas em graus dos 3 ângulos internos de um triângulo são diretamente proporcionais a 3, 4 e 5, respectivamente.\n\nO maior ângulo desse triângulo mede, em graus: (Questão anulada no gabarito oficial)",
+        opcoes: { A: "145.", B: "135.", C: "120.", D: "90.", E: "75." } },
+      { id: "FGV21-18", banca: "FGV 2021", numOriginal: 18, disc: "Matemática", gabarito: "C",
+        enunciado: "O valor da expressão a seguir é:\n\n(2 × 4 × 6 × 8 × 10 × 12 × 14) / (2 + 4 + 6 + 8 + 10 + 12 + 14)",
+        opcoes: { A: "1.", B: "1/7.", C: "11520.", D: "12800.", E: "25616." } },
+      { id: "FGV21-19", banca: "FGV 2021", numOriginal: 19, disc: "Matemática", gabarito: "B",
+        enunciado: "Uma caixa com o formato de um paralelepípedo tem dimensões iguais a 25 cm, 36 cm e 20 cm.\n\nA capacidade volumétrica dessa caixa, em litros, é",
+        opcoes: { A: "1,8.", B: "18.", C: "180.", D: "1800.", E: "18000." } },
+      { id: "FGV21-20", banca: "FGV 2021", numOriginal: 20, disc: "Matemática", gabarito: "A",
+        enunciado: "Sérgio tem R$ 129,00, que correspondem a 30% da quantia, em reais, que sua irmã Solange possui.\n\nA quantia que Solange possui é de",
+        opcoes: { A: "R$ 430,00.", B: "R$ 387,00.", C: "R$ 358,00.", D: "R$ 301,00.", E: "R$ 38,70." } },
+      { id: "FGV21-21", banca: "FGV 2021", numOriginal: 21, disc: "Ética no Serviço Público", gabarito: "C",
+        enunciado: "De acordo com o Código de Ética do IBGE, os primados maiores que devem nortear o servidor público do IBGE incluem os a seguir listados, à exceção de um. Assinale-o.",
+        opcoes: { A: "A dignidade.", B: "O zelo.", C: "O indecoro.", D: "A eficiência.", E: "A consciência dos princípios morais." } },
+      { id: "FGV21-22", banca: "FGV 2021", numOriginal: 22, disc: "Ética no Serviço Público", gabarito: "D",
+        enunciado: "De acordo com o Código de Ética do IBGE, avalie se as afirmativas a seguir estão corretas.\n\nI. A moralidade da Administração Pública se limita à distinção entre o bem e o mal.\nII. O equilíbrio entre a legalidade e a finalidade, na conduta do servidor público, é que poderá consolidar a moralidade do ato administrativo.\nIII. Para melhor exercício de sua função pública no IBGE, o servidor deve ter consciência da relevância das informações estatísticas e geocientíficas, a fim de atender ao direito à informação pública de modo imparcial e com igualdade de acesso.\n\nEstá correto o que se afirma em",
+        opcoes: { A: "I, apenas.", B: "I e II, apenas.", C: "I e III, apenas.", D: "II e III, apenas.", E: "I, II e III." } },
+      { id: "FGV21-23", banca: "FGV 2021", numOriginal: 23, disc: "Ética no Serviço Público", gabarito: "B",
+        enunciado: "As afirmativas a seguir estão corretas, de acordo com o Código de Ética do IBGE, à exceção de uma. Assinale-a.",
+        opcoes: {
+          A: "Os dados individuais de pessoas físicas ou jurídicas coletados pelo IBGE são estritamente confidenciais e exclusivamente utilizados para fins estatísticos.",
+          B: "Leis, regulamentos e medidas que regem a operação dos sistemas estatístico e cartográfico no IBGE não devem ser de conhecimento público.",
+          C: "Toda pessoa tem direito à verdade. O servidor não pode omiti-la ou falseá-la, ainda que contrária aos interesses da própria pessoa interessada ou da Administração Pública.",
+          D: "A cortesia, a boa vontade, o cuidado e o tempo dedicados ao serviço público caracterizam o esforço pela disciplina.",
+          E: "O servidor deve prestar toda a sua atenção às ordens legais de seus superiores, velando atentamente por seu cumprimento, e, assim, evitando a conduta negligente."
+        } },
+      { id: "FGV21-24", banca: "FGV 2021", numOriginal: 24, disc: "Ética no Serviço Público", gabarito: "C",
+        enunciado: "Avalie se são deveres fundamentais do servidor do IBGE, entre outros:\n\nI. ser probo, reto, leal e justo, demonstrando toda a integridade do seu caráter, escolhendo sempre, quando estiver diante de duas opções, a melhor e a mais vantajosa para o bem comum.\nII. retardar prestação de contas que, a seu juízo, não seja condição essencial da gestão dos bens, direitos e serviços da coletividade a seu cargo.\nIII. tratar cuidadosamente os usuários dos serviços aperfeiçoando o processo de comunicação e contato com o público.\n\nEstá correto o que se afirma em",
+        opcoes: { A: "I, apenas.", B: "I e II, apenas.", C: "I e III, apenas.", D: "II e III, apenas.", E: "I, II e III." } },
+      { id: "FGV21-25", banca: "FGV 2021", numOriginal: 25, disc: "Ética no Serviço Público", gabarito: "A",
+        enunciado: "De acordo com o Art. 117 da Lei nº 8112/90, as seguintes ações são proibidas ao servidor público, à exceção de uma. Assinale-a.",
+        opcoes: {
+          A: "Atuar como procurador, junto a repartições públicas, quando se tratar de benefícios previdenciários ou assistenciais de parentes até o segundo grau, e de cônjuge ou companheiro.",
+          B: "Receber propina, comissão, presente ou vantagem de qualquer espécie, em razão de suas atribuições.",
+          C: "Aceitar comissão, emprego ou pensão de estado estrangeiro.",
+          D: "Praticar usura sob qualquer de suas formas.",
+          E: "Proceder de forma desidiosa."
+        } },
+      { id: "FGV21-26", banca: "FGV 2021", numOriginal: 26, disc: "Conhecimentos Técnicos", gabarito: "A",
+        enunciado: "As seguintes afirmativas sobre o Censo Demográfico estão corretas, à exceção de uma. Assinale-a.",
+        opcoes: {
+          A: "É uma operação que deve ser realizada a cada 5 anos.",
+          B: "Um de seus objetivos principais é contar a população e obter informações sobre as principais características dos habitantes e de seus domicílios.",
+          C: "Verifica a distribuição territorial da população no país e a evolução de seu quantitativo ao longo do tempo.",
+          D: "É a principal fonte de dados sobre a situação de vida da população nos municípios e localidades.",
+          E: "Os dados por ele obtidos podem ser utilizados para a definição de políticas públicas em nível nacional, estadual e municipal."
+        } },
+      { id: "FGV21-27", banca: "FGV 2021", numOriginal: 27, disc: "Conhecimentos Técnicos", gabarito: "C",
+        enunciado: "Avalie se o conjunto de dados coletados pelo Censo traz resultados relacionados às seguintes questões fundamentais, entre outras.\n\nI. O total da população do País por sexo e faixa etária e como está distribuída no Território Nacional.\nII. A expectativa de vida da população do País.\nIII. O nível de instrução da população.\n\nAssinale a opção correta.",
+        opcoes: { A: "Apenas o item I está correto.", B: "Apenas os itens I e II estão corretos.", C: "Apenas os itens I e III estão corretos.", D: "Apenas os itens II e III estão corretos.", E: "Os itens I, II e III estão corretos." } },
+      { id: "FGV21-28", banca: "FGV 2021", numOriginal: 28, disc: "Conhecimentos Técnicos", gabarito: "B",
+        enunciado: "Assinale a afirmativa incorreta acerca do Recenseador e seu trabalho.",
+        opcoes: {
+          A: "O Recenseador é o responsável por fazer o trabalho da coleta de dados por meio de entrevistas com os moradores.",
+          B: "O Recenseador não representa o IBGE para a sociedade.",
+          C: "É a peça-chave do Censo.",
+          D: "A qualidade dos resultados que serão entregues para o país ao final da operação depende diretamente da qualidade do seu trabalho.",
+          E: "O trabalho do Recenseador consiste em obter as informações junto aos moradores de uma determinada área, nos locais onde residem."
+        } },
+      { id: "FGV21-29", banca: "FGV 2021", numOriginal: 29, disc: "Conhecimentos Técnicos", gabarito: "E",
+        enunciado: "O Recenseador contará, em seu trabalho, com a supervisão de um Agente Censitário Supervisor (ACS). Em relação ao tema, avalie se as afirmativas estão corretas.\n\nI. O ACS fornecerá ao Recenseador as informações, o material necessário e seus instrumentos de trabalho.\nII. O ACS prestará orientação técnica e assistência permanente ao Recenseador durante o período de realização da coleta de dados.\nIII. É ao ACS que o Recenseador deve se reportar sempre que encontrar alguma dificuldade.\n\nEstá correto o que se afirma em",
+        opcoes: { A: "I, apenas.", B: "I e II, apenas.", C: "I e III, apenas.", D: "II e III, apenas.", E: "I, II e III." } },
+      { id: "FGV21-30", banca: "FGV 2021", numOriginal: 30, disc: "Conhecimentos Técnicos", gabarito: "D",
+        enunciado: "Em relação ao equipamento essencial ao trabalho do recenseador, o DMC, a sigla DMC significa",
+        opcoes: { A: "Dispositivo Mapeador de Casos.", B: "Delimitador de Medidas de Coleta.", C: "Dosador Móvel de Casos.", D: "Dispositivo Móvel de Coleta.", E: "Dimensionador de Mapas de Casos." } },
+      { id: "FGV21-31", banca: "FGV 2021", numOriginal: 31, disc: "Conhecimentos Técnicos", gabarito: "E",
+        enunciado: "No DMC, o Recenseador pode acessar os seguintes itens, exceto um. Assinale-o.",
+        opcoes: { A: "Mapa do Setor Censitário (digital).", B: "Lista de Endereços.", C: "Tutorial de Questões.", D: "Questionários Básico e da Amostra.", E: "Manual do Recenseador e de Entrevista." } },
+      { id: "FGV21-32", banca: "FGV 2021", numOriginal: 32, disc: "Conhecimentos Técnicos", gabarito: "B",
+        enunciado: "É muito importante que o Recenseador tome providências e precauções para evitar a perda das informações coletadas.\n\nAssinale a opção incorreta acerca de um desses cuidados.",
+        opcoes: { A: "Zelar pelo correto registro das informações.", B: "Fazer cópia de segurança (backup) apenas ao final da coleta.", C: "Transmitir as informações sempre que possível.", D: "Evitar quedas do DMC.", E: "Evitar contato do DMC com água e umidade." } },
+      { id: "FGV21-33", banca: "FGV 2021", numOriginal: 33, disc: "Conhecimentos Técnicos", gabarito: "C",
+        enunciado: 'Avalie se são falsas (F) ou verdadeiras (V) as três afirmativas a seguir sobre a conduta do recenseador.\n\n( ) Recomenda-se sempre o uso de palavras e frases bem educadas na abordagem ao informante.\n( ) No trato com o informante, o recenseador deve abordar temas delicados, como política ou religião, e sempre emitir opiniões, de modo a "quebrar o gelo".\n( ) O recenseador deve vestir-se de forma adequada e discreta e sempre portar o crachá de identificação.\n\nAs afirmativas são respectivamente, de cima para baixo,',
+        opcoes: { A: "F, F e F.", B: "F, V e F.", C: "V, F e V.", D: "V, V e V.", E: "F, F e V." } },
+      { id: "FGV21-34", banca: "FGV 2021", numOriginal: 34, disc: "Conhecimentos Técnicos", gabarito: "E",
+        enunciado: 'A abordagem aos moradores é um momento crítico da coleta, em que o informante faz um primeiro "julgamento" do Recenseador. Assim, avalie se as seguintes recomendações estão corretas.\n\nI. Demonstre profissionalismo e credibilidade.\nII. Cumprimente o informante e identifique-se, demonstrando que você é uma pessoa credenciada e treinada para realizar a coleta pelo IBGE.\nIII. Seja objetivo, fale brevemente o que deseja.\nIV. Lembre-se: você está representando o IBGE!\n\nEstão corretas as recomendações',
+        opcoes: { A: "I e II, apenas.", B: "III e IV, apenas.", C: "I, II e III, apenas.", D: "II, III e IV, apenas.", E: "I, II, III e IV." } },
+      { id: "FGV21-35", banca: "FGV 2021", numOriginal: 35, disc: "Conhecimentos Técnicos", gabarito: "A",
+        enunciado: "É preciso garantir, aos informantes, que as informações obtidas pelo Censo Demográfico só serão usadas para fins estatísticos.\n\nIsso significa que o seguinte aspecto das informações prestadas será sempre preservado:",
+        opcoes: { A: "sigilo estatístico.", B: "tratamento estatístico.", C: "validação técnica.", D: "amostragem padrão.", E: "veracidade da informação." } },
+      { id: "FGV21-36", banca: "FGV 2021", numOriginal: 36, disc: "Conhecimentos Técnicos", gabarito: "C",
+        enunciado: "Durante o seu trabalho em campo, as seguintes orientações estão corretas, exceto uma. Assinale-a.",
+        opcoes: {
+          A: "Não permita que pessoas não autorizadas pelo IBGE o acompanhem em seu trabalho.",
+          B: "Não permita que pessoas estranhas ao serviço manuseiem os equipamentos de coleta.",
+          C: "Permita que informações contidas no dispositivo de coleta sejam vistas apenas por seus conhecidos.",
+          D: "Não faça comentários sobre qualquer informação obtida durante seu trabalho.",
+          E: "Não revele fatos ou informações sigilosas sobre os informantes, domicílios e estabelecimentos pesquisados."
+        } },
+      { id: "FGV21-37", banca: "FGV 2021", numOriginal: 37, disc: "Conhecimentos Técnicos", gabarito: "C",
+        enunciado: "Avalie se o Brasil está dividido, em seu aspecto político-administrativo, nas seguintes unidades territoriais:\n\nI. Estados\nII. Municípios\nIII. Distritos\nIV. Subdistritos\n\nEstão corretos os itens:",
+        opcoes: { A: "I e II, apenas.", B: "III e IV, apenas.", C: "I, II e III, apenas.", D: "II, III e IV, apenas.", E: "I, II, III e IV." } },
+      { id: "FGV21-38", banca: "FGV 2021", numOriginal: 38, disc: "Conhecimentos Técnicos", gabarito: "B",
+        enunciado: "Para estudos estatísticos e geográficos, o IBGE subdivide as unidades territoriais da divisão político-administrativa brasileira em áreas ainda menores.\n\nCada uma dessas áreas é denominada",
+        opcoes: { A: "Subdistrito.", B: "Setor Censitário.", C: "Bairro.", D: "Região Administrativa.", E: "Subprefeitura." } },
+      { id: "FGV21-39", banca: "FGV 2021", numOriginal: 39, disc: "Conhecimentos Técnicos", gabarito: "A",
+        enunciado: "É um trecho, geralmente retangular, de uma área urbana ou aglomerado rural, delimitado por elementos como: ruas, estradas, estradas de ferro, cursos d'água ou encostas. Contudo, pode ter forma irregular.\n\nO texto define",
+        opcoes: { A: "Quadra.", B: "Local.", C: "Endereço.", D: "Subcidade.", E: "Bairro." } },
+      { id: "FGV21-40", banca: "FGV 2021", numOriginal: 40, disc: "Conhecimentos Técnicos", gabarito: "D",
+        enunciado: "É uma área ou via pública, reconhecida pela comunidade, em que circulam pessoas, veículos e mercadorias. Na maioria das vezes, recebe um nome de conhecimento geral; pode ser uma avenida, uma viela, uma praça, uma estrada, um acesso ou até mesmo um rio.\n\nO texto define",
+        opcoes: { A: "distrito.", B: "vizinhança.", C: "bairro.", D: "logradouro.", E: "região administrativa." } },
+      { id: "FGV21-41", banca: "FGV 2021", numOriginal: 41, disc: "Conhecimentos Técnicos", gabarito: "C",
+        enunciado: "As coordenadas geográficas consistem em um dos métodos mais eficientes de localização, pois permitem identificar qualquer ponto na superfície da Terra por meio de dois valores.\n\nSão eles:",
+        opcoes: { A: "perímetro e circunferência.", B: "órbita e altitude.", C: "latitude e longitude.", D: "abscissa e ordenada.", E: "distância e altitude." } },
+      { id: "FGV21-42", banca: "FGV 2021", numOriginal: 42, disc: "Conhecimentos Técnicos", gabarito: "A",
+        enunciado: "Toda edificação utilizada para fins não domiciliares encontrada nos setores censitários é classificada como",
+        opcoes: { A: "estabelecimento.", B: "comércio.", C: "serviço.", D: "loja.", E: "edifício." } },
+      { id: "FGV21-43", banca: "FGV 2021", numOriginal: 43, disc: "Conhecimentos Técnicos", gabarito: "B",
+        enunciado: "Avalie se Morador é a pessoa que\n\nI. tem o domicílio como local habitual de residência e nele se encontrava na data de referência.\nII. embora ausente na data de referência, tem o domicílio como local habitual de residência, desde que a ausência não seja superior a 12 meses.\nIII. embora não tenha o domicílio como local habitual de residência, esteja ali residindo por ao menos dois meses.\n\nEstá correto o que se afirma em",
+        opcoes: { A: "I, apenas.", B: "I e II, apenas.", C: "I e III, apenas.", D: "II e III, apenas.", E: "I, II e III." } },
+      { id: "FGV21-44", banca: "FGV 2021", numOriginal: 44, disc: "Conhecimentos Técnicos", gabarito: "C",
+        enunciado: "Em relação às pessoas que devem ser recenseadas, as seguintes afirmativas estão corretas, à exceção de uma. Assinale-a.",
+        opcoes: {
+          A: "Devem ser recenseadas todas as pessoas que moravam no domicílio na data de referência.",
+          B: "Pessoas que nasceram após a data de referência não devem ser recenseadas.",
+          C: "Pessoas que faleceram após a data de referência não devem ser recenseadas.",
+          D: "Crianças e idosos que moravam no domicílio na data de referência devem ser recenseadas.",
+          E: "No caso de pessoas que ocupam duas ou mais residências, será necessário investigar com a pessoa entrevistada qual era sua residência principal na data de referência."
+        } },
+      { id: "FGV21-45", banca: "FGV 2021", numOriginal: 45, disc: "Conhecimentos Técnicos", gabarito: "E",
+        enunciado: "Para o IBGE, o conceito de cômodo é todo compartimento coberto por um teto, limitado por paredes e que seja parte integrante do domicílio.\n\nAssinale a opção a seguir que não apresenta um exemplo de cômodo.",
+        opcoes: { A: "banheiro.", B: "cozinha.", C: "sala.", D: "quarto.", E: "garagem." } },
+      { id: "FGV21-46", banca: "FGV 2021", numOriginal: 46, disc: "Conhecimentos Técnicos", gabarito: "B",
+        enunciado: "Para compor a relação entre os moradores de um domicílio, é fundamental que os próprios moradores definam uma pessoa responsável pelo local. Esta será usada como referência para registrar os demais moradores.\n\nAssim, é considerada pessoa responsável homem ou mulher reconhecida como tal pelos demais moradores do domicílio e que tenha, no mínimo, a seguinte idade:",
+        opcoes: { A: "12 anos.", B: "15 anos.", C: "18 anos.", D: "20 anos.", E: "21 anos." } },
+      { id: "FGV21-47", banca: "FGV 2021", numOriginal: 47, disc: "Conhecimentos Técnicos", gabarito: "A",
+        enunciado: "Realizar a coleta do Censo envolve estratégias distintas quando feita em áreas dentro e fora dos perímetros urbanos.\n\nEssas áreas são denominadas, respectivamente,",
+        opcoes: { A: "urbana e rural.", B: "cidade e campo.", C: "rural e sub-rural.", D: "megalópole e campo.", E: "urbana e provinciana." } },
+      { id: "FGV21-48", banca: "FGV 2021", numOriginal: 48, disc: "Conhecimentos Técnicos", gabarito: "B",
+        enunciado: "Na estrutura organizacional do Censo Demográfico, os Recenseadores (REC) estão na base; acima, temos os Coordenadores Censitários de Subárea (CCS), os Agentes Censitários Municipais (ACM) e os Agentes Censitários Supervisores (ACS).\n\nA ordem hierárquica correta é",
+        opcoes: { A: "CCS - ACS - ACM - REC.", B: "CCS - ACM - ACS - REC.", C: "ACM - ACS - CCS - REC.", D: "ACS - ACM - CCS - REC.", E: "ACM - CCS - ACS - REC." } },
+      { id: "FGV21-49", banca: "FGV 2021", numOriginal: 49, disc: "Conhecimentos Técnicos", gabarito: "D",
+        enunciado: "As Unidades da Federação são muitas vezes identificadas por suas siglas. Os Estados do Rio de Janeiro, do Rio Grande do Norte e do Rio Grande do Sul são identificados, respectivamente, por",
+        opcoes: { A: "RR, RG e RS.", B: "RI, RN e RG.", C: "RI, RIN e RIS.", D: "RJ, RN e RS.", E: "RJ, RGN e RGS." } },
+      { id: "FGV21-50", banca: "FGV 2021", numOriginal: 50, disc: "Conhecimentos Técnicos", gabarito: "B",
+        enunciado: "Avalie se, para atualizar a lista de endereços (prévia) do DMC, o Recenseador deverá seguir as seguintes orientações:\n\nI. Confirmar os endereços que continuam presentes em campo, após verificação.\nII. Incluir os novos endereços que forem encontrados.\nIII. Manter os endereços que não forem encontrados em campo.\n\nEstá correto o que se afirma em",
+        opcoes: { A: "I, apenas.", B: "I e II, apenas.", C: "I e III, apenas.", D: "II e III, apenas.", E: "I, II e III." } },
+
+      // ================= IBADE 2019 (Censo Experimental - Prova X) =================
+      { id: "IBADE19-01", banca: "IBADE 2019", numOriginal: 1, disc: "Língua Portuguesa", gabarito: "C",
+        enunciado: 'Texto: "Empresa alfabetiza auxiliares de limpeza em vez de demiti-los por não saberem ler..."\n\nAssinale a opção correta de acordo com o texto.',
+        opcoes: {
+          A: "O trabalho de limpeza dos banheiros não pôde ser concluído, porque a gerente não foi clara em suas orientações.",
+          B: "De acordo com o texto, antes de demiti-los, as empresas costumam solucionar problemas inerentes à competência dos funcionários.",
+          C: "A gerente se mostrou sensibilizada com o problema dos funcionários e procurou resolvê-lo em vez de desligá-los da empresa.",
+          D: "A gerente Nátaly Bonato se conformou com o fato de sua equipe ser iletrada e se reuniu com outros funcionários para retificar os itens do relatório a ser preenchido.",
+          E: "Não era da competência de Nátaly Bonato gerenciar funcionários terceirizados que apresentavam problemas no cumprimento de suas tarefas."
+        } },
+      { id: "IBADE19-02", banca: "IBADE 2019", numOriginal: 2, disc: "Língua Portuguesa", gabarito: "B",
+        enunciado: 'No contexto do primeiro parágrafo, o trecho destacado em: "PARA RESOLVER PROBLEMAS DE LIMPEZA DA UNIDADE, Nátaly imaginou que um relatório seria o suficiente." expressa a seguinte ideia de:',
+        opcoes: { A: "condição.", B: "objetivo.", C: "proporção.", D: "comparação.", E: "intensidade." } },
+      { id: "IBADE19-03", banca: "IBADE 2019", numOriginal: 3, disc: "Língua Portuguesa", gabarito: "A",
+        enunciado: 'A palavra destacada no trecho "colocar um comentário explicando o PORQUÊ" pode assumir grafias diferentes, dependendo do contexto. Assinale a única opção em que a palavra destacada foi corretamente grafada.',
+        opcoes: {
+          A: "Eu não sabia POR QUE eles haviam sido despedidos.",
+          B: "PORQUE eles foram despedidos?",
+          C: "Eles foram despedidos POR QUE?",
+          D: "Foram despedidos, POR QUE eram iletrados.",
+          E: "Continuaram no emprego, PORQUÊ estudaram."
+        } },
+      { id: "IBADE19-04", banca: "IBADE 2019", numOriginal: 4, disc: "Língua Portuguesa", gabarito: "E",
+        enunciado: "Se redigido na voz ativa, o verbo da frase O RELATÓRIO DEVERIA SER PREENCHIDO PELOS FUNCIONÁRIOS DA LIMPEZA deve assumir a seguinte forma:",
+        opcoes: { A: "será preenchido.", B: "seria preenchido.", C: "deveria preencher.", D: "seriam preenchidos.", E: "deveriam preencher." } },
+      { id: "IBADE19-05", banca: "IBADE 2019", numOriginal: 5, disc: "Língua Portuguesa", gabarito: "D",
+        enunciado: "No título do texto, as palavras EMPRESA e LIMPEZA foram corretamente grafadas. Assinale a opção em que a palavra destacada também está escrita de acordo com a ortografia oficial.",
+        opcoes: { A: "Eles ENFATISARAM o problema.", B: "O resultado da PESQUIZA não agradou.", C: "Tudo foi feito com muita DELICADESA.", D: "A gerente ANALISOU o relatório.", E: "Eles conseguiram FINALISAR o projeto." } },
+      { id: "IBADE19-06", banca: "IBADE 2019", numOriginal: 6, disc: "Língua Portuguesa", gabarito: "A",
+        enunciado: 'No trecho: "NÁTALY TEVE UMA IDEIA MUITO MELHOR: PROCURAR NAS ESCOLAS QUE FAZEM PARTE DA WEWORK ALGUÉM QUE PUDESSE ALFABETIZAR OS AUXILIARES DE LIMPEZA," os dois pontos foram corretamente empregados para:',
+        opcoes: { A: "anunciar um esclarecimento.", B: "separar o aposto.", C: "separar o vocativo.", D: "anunciar uma citação.", E: "indicar suspensão do pensamento." } },
+      { id: "IBADE19-07", banca: "IBADE 2019", numOriginal: 7, disc: "Língua Portuguesa", gabarito: "C",
+        enunciado: 'No sexto parágrafo do texto, encontram-se as frases: "FOI OUSADO PARTICIPAR DESSE PROJETO." e "NÃO TINHA EXPERIÊNCIA COM LETRAMENTO PARA ADULTOS.". Assinale a alternativa que poderia ligar as duas frases em sequência lógica, sem alterar o sentido do trecho.',
+        opcoes: { A: "no entanto", B: "a fim de que", C: "porque", D: "conforme", E: "contudo" } },
+      { id: "IBADE19-08", banca: "IBADE 2019", numOriginal: 8, disc: "Língua Portuguesa", gabarito: "E",
+        enunciado: "Assinale a opção em que a palavra destacada foi acentuada de acordo com a mesma regra de acentuação do verbo SAIR em: EU NÃO QUERIA QUE ELES SAÍSSEM.",
+        opcoes: {
+          A: "No ÍNTIMO, eles sabiam a verdade",
+          B: "Aqueles funcionários eram INCANSÁVEIS",
+          C: "Todos os trabalhos eram pedidos com URGÊNCIA.",
+          D: "Cerca de um entre TRÊS brasileiros não é capaz de assinar o próprio nome",
+          E: "Depois que se machucou, os pés ficaram DOÍDOS por um bom tempo"
+        } },
+      { id: "IBADE19-09", banca: "IBADE 2019", numOriginal: 9, disc: "Língua Portuguesa", gabarito: "D",
+        enunciado: "A concordância está correta em AS AULAS (...) DURAVAM 1 HORA E MEIA, assim como em:",
+        opcoes: {
+          A: "Todos estavam bastantes confiantes no sucesso.",
+          B: "Surgiu vários problemas durante o processo.",
+          C: "Haviam alguns funcionários com problemas financeiros.",
+          D: "Ela ficou meio decepcionada com a situação.",
+          E: "É necessário a sua colaboração na limpeza."
+        } },
+      { id: "IBADE19-10", banca: "IBADE 2019", numOriginal: 10, disc: "Língua Portuguesa", gabarito: "E",
+        enunciado: "Assinale a opção em que o acento indicativo de crase foi corretamente empregado, como em COM DIREITO À BECA E TUDO.",
+        opcoes: {
+          A: "Eles vinham à pé para o trabalho.",
+          B: "Vocês assistiram à que reunião?",
+          C: "Todos estavam dispostos à colaborar.",
+          D: "Entregamos o relatório diretamente à ela.",
+          E: "Era importante obediência às orientações."
+        } },
+      { id: "IBADE19-11", banca: "IBADE 2019", numOriginal: 11, disc: "Língua Portuguesa", gabarito: "D",
+        enunciado: "No título do texto, o trecho POR NÃO SABEREM LER pode ser substituído, sem alteração de sentido, por:",
+        opcoes: { A: "contanto que não saibam ler", B: "ao saberem ler", C: "embora não soubessem ler", D: "porque não sabiam ler", E: "ao mesmo tempo que não sabiam ler" } },
+      { id: "IBADE19-12", banca: "IBADE 2019", numOriginal: 12, disc: "Língua Portuguesa", gabarito: "C",
+        enunciado: "Em uma das opções abaixo, o termo destacado foi corretamente substituído pelo pronome oblíquo. Assinale-a.",
+        opcoes: {
+          A: "Para resolver PROBLEMAS DE LIMPEZA DA UNIDADE / Para resolvê-la",
+          B: "continuassem tendo AQUELAS PROFISSÕES / continuassem tendo-las",
+          C: "organizaram UMA FORMATURA SURPRESA / organizaram-na",
+          D: "já conseguiam escrever UMA CARTA / já conseguiram escrever-lhe",
+          E: "não tinham ESCOLHA / não lhe tinham"
+        } },
+      { id: "IBADE19-13", banca: "IBADE 2019", numOriginal: 13, disc: "Língua Portuguesa", gabarito: "B",
+        enunciado: "O substantivo QUINTAS-FEIRAS foi corretamente flexionado no texto. Assinale a opção em que a palavra destacada também está correta no plural.",
+        opcoes: {
+          A: "Os guardas-noturnos não eram funcionários da empresa",
+          B: "Os guardas-roupas dos funcionários ficavam no primeiro andar",
+          C: "Os funcionários assinaram os abaixos-assinados",
+          D: "Aquelas eram verdadeiras obras-prima",
+          E: "Dois beijas-flores apareceram no jardim"
+        } },
+      { id: "IBADE19-14", banca: "IBADE 2019", numOriginal: 14, disc: "Língua Portuguesa", gabarito: "A",
+        enunciado: "Em uma das opções, a classe gramatical da palavra destacada foi corretamente identificada entre parênteses. Assinale-a.",
+        opcoes: {
+          A: "funcionários da LIMPEZA todos os dias [adjetivo]",
+          B: "o banheiro virou um CAOS. [substantivo]",
+          C: "procurar nas escolas QUE fazem parte [conjunção]",
+          D: "no horário do almoço E duravam 1 hora [preposição]",
+          E: "é uma PRÁTICA bastante recorrente [verbo]"
+        } },
+      { id: "IBADE19-15", banca: "IBADE 2019", numOriginal: 15, disc: "Língua Portuguesa", gabarito: "D",
+        enunciado: "Assinale a opção em que o verbo destacado foi corretamente flexionado.",
+        opcoes: {
+          A: "Espero que eles DÊM mais atenção aos clientes",
+          B: "Se eles MANTESSEM a palavra, os funcionários não seriam demitidos",
+          C: "Se você VER o diretor por aí, me avise",
+          D: "Ele PUNHA defeito em tudo",
+          E: "Os funcionários VEM de uniforme ao trabalho"
+        } },
+      { id: "IBADE19-16", banca: "IBADE 2019", numOriginal: 16, disc: "Matemática", gabarito: "D",
+        enunciado: "Considere que três diferentes pesquisas A, B e C sejam realizadas periodicamente de 3 em 3 anos, de 4 em 4 anos e de 10 em 10 anos, respectivamente. Se no ano de 2006 as pesquisas A, B e C ocorreram simultaneamente e supondo que a periodicidade se mantenha, após 2006, o primeiro ano em que A, B e C novamente ocorrerão de forma simultânea é:",
+        opcoes: { A: "2126.", B: "2060.", C: "2120.", D: "2066.", E: "2666." } },
+      { id: "IBADE19-17", banca: "IBADE 2019", numOriginal: 17, disc: "Matemática", gabarito: "B",
+        enunciado: "Para organizar o seu serviço, o recenseador Carlos pensou em duas opções para o mês de outubro: pesquisar 1/4 do total de residências sob sua responsabilidade ou 1/3 dessas. Caso dê preferência por entrevistar o maior número de residências em outubro, ele terá 45 residências a mais em outubro. Quantas residências faltarão ser entrevistadas por Carlos após o final de outubro?",
+        opcoes: { A: "180", B: "360", C: "240", D: "135", E: "225" } },
+      { id: "IBADE19-18", banca: "IBADE 2019", numOriginal: 18, disc: "Matemática", gabarito: "A",
+        enunciado: "Ao inserir dados em uma planilha, Jorge obteve três percentuais em decimais pela sequência (0,444...; 0,0161616...; 0,121212...) que equivale às frações irredutíveis (a/b; c/d; e/f). O valor da soma a + b + c + d + e + f é:",
+        opcoes: { A: "553.", B: "1.056.", C: "165.", D: "1.130.", E: "627." } },
+      { id: "IBADE19-19", banca: "IBADE 2019", numOriginal: 19, disc: "Matemática", gabarito: "C",
+        enunciado: "Em um condomínio com 150 casas, há residências com 2 moradores e 2 banhos diários por morador (25 casas no levantamento). Supondo que cada banho gaste 150 litros de água, em números absolutos, quantos mil litros de água são consumidos em um mês (30 dias) pelas residências em que cada morador toma 2 banhos diários (considerando apenas água de banho)?",
+        opcoes: { A: "1125", B: "135", C: "2529", D: "1444", E: "940" } },
+      { id: "IBADE19-20", banca: "IBADE 2019", numOriginal: 20, disc: "Matemática", gabarito: "E",
+        enunciado: "Um município foi dividido em três regiões: sul com 72.000 habitantes, central com 48.000 e norte com 46.000 (total de 166.000 habitantes). Sabendo que o censo foi realizado pelo menor número possível de recenseadores, cada um em apenas uma região e com o mesmo número de habitantes que os demais, determine o número de recenseadores que trabalharam nessa pesquisa.",
+        opcoes: { A: "47", B: "48", C: "59", D: "60", E: "83" } },
+      { id: "IBADE19-21", banca: "IBADE 2019", numOriginal: 21, disc: "Matemática", gabarito: "A",
+        enunciado: "Ricardo leva 30 dias para coletar dados de uma comunidade e Francisco leva 45 dias nas mesmas condições. Se os dois trabalharem simultaneamente, em quantos dias terminarão o serviço?",
+        opcoes: { A: "38 (ou 18 conforme caderno/gabarito)", B: "25", C: "20", D: "18", E: "15" } },
+      { id: "IBADE19-22", banca: "IBADE 2019", numOriginal: 22, disc: "Matemática", gabarito: "B",
+        enunciado: "Considere X e Y dois números inteiros e positivos (numerador e denominador de f = X/Y). Ao somar 3 unidades ao numerador e ao denominador, f = 2; ao somar 1 unidade apenas ao numerador, f = 3. O valor de X + Y é:",
+        opcoes: { A: "15.", B: "14.", C: "13.", D: "12.", E: "11." } },
+      { id: "IBADE19-23", banca: "IBADE 2019", numOriginal: 23, disc: "Matemática", gabarito: "A",
+        enunciado: "No gráfico da prova, em 1 dia Evandro entrevista 12 residências (salário diário R$ 100,00) e Pedro entrevista 9 residências (salário diário R$ 120,00). A razão entre o salário ao dia por número de residências entrevistadas de Pedro e Evandro, nesta ordem, é:",
+        opcoes: { A: "5/8", B: "8/5", C: "3/4.", D: "4/3", E: "12/7." } },
+      { id: "IBADE19-24", banca: "IBADE 2019", numOriginal: 24, disc: "Matemática", gabarito: "D",
+        enunciado: "Fernanda trabalha no IBGE há 12 anos e Marcos há 9 anos (3 anos a menos). Eles dividiram o inventário de eletrônicos na razão inversamente proporcional ao tempo de serviço, cabendo a Fernanda 16 eletrônicos a menos que Marcos. Determine o total de eletrônicos.",
+        opcoes: { A: "128", B: "64", C: "144", D: "98", E: "112" } },
+      { id: "IBADE19-25", banca: "IBADE 2019", numOriginal: 25, disc: "Matemática", gabarito: "C",
+        enunciado: "Uma empresa forneceu máquinas com 20% de desconto. Para voltar ao valor original anterior ao desconto de 20%, deverá sofrer um aumento de:",
+        opcoes: { A: "20,0%.", B: "22,5%.", C: "25,0%.", D: "27,5%.", E: "30,0%." } },
+      { id: "IBADE19-26", banca: "IBADE 2019", numOriginal: 26, disc: "Conhecimentos Técnicos", gabarito: "B",
+        enunciado: "Entre as principais pesquisas feitas pelo IBGE, encontra-se o Censo Demográfico, que é a operação realizada a cada:",
+        opcoes: { A: "15 anos.", B: "10 anos.", C: "5 anos.", D: "20 anos.", E: "2 anos." } },
+      { id: "IBADE19-27", banca: "IBADE 2019", numOriginal: 27, disc: "Conhecimentos Técnicos", gabarito: "D",
+        enunciado: "A imagem da questão mostra a delimitação de uma área censitária subdividida para coleta. Ela exemplifica um(a):",
+        opcoes: { A: "distrito.", B: "posto de Coleta.", C: "subdistrito.", D: "setor Censitário.", E: "município." } },
+      { id: "IBADE19-28", banca: "IBADE 2019", numOriginal: 28, disc: "Conhecimentos Técnicos", gabarito: "C",
+        enunciado: "Qual o instrumento que reúne os conceitos, as definições, os procedimentos e as orientações necessárias ao desempenho das atividades de um recenseador e ao registro das informações?",
+        opcoes: { A: "Dispositivo Móvel de Coleta (DMC)", B: "Mapa do setor censitário (em papel)", C: "Manual do Recenseador", D: "Mapa do setor censitário digital", E: "Questionário básico" } },
+      { id: "IBADE19-29", banca: "IBADE 2019", numOriginal: 29, disc: "Conhecimentos Técnicos", gabarito: "B",
+        enunciado: "Maria e Joana são recenseadoras. Maria perguntou a Joana se seu filho José poderia usar, no trabalho de escola, dados do censo como nomes e endereços dos informantes. Joana deverá responder que:",
+        opcoes: {
+          A: "sim, pois os dados podem ser usados para fins educacionais.",
+          B: "não, pois as informações têm caráter sigiloso e usadas exclusivamente para fins estatísticos.",
+          C: "sim, pois não há nenhuma previsão legal sobre sigilo das informações.",
+          D: "não, pois os outros pais podem não gostar da divulgação dos seus nomes e reclamarem com o Diretor da escola.",
+          E: "sim, pois a violação do sigilo por recenseadores do IBGE não está sujeita a qualquer punição."
+        } },
+      { id: "IBADE19-30", banca: "IBADE 2019", numOriginal: 30, disc: "Conhecimentos Técnicos", gabarito: "C",
+        enunciado: "A data de referência para o Censo Experimental 2019 é o dia:",
+        opcoes: { A: "31 de outubro de 2019.", B: "23 de setembro de 2019.", C: "01 de agosto de 2019.", D: "22 de novembro de 2019.", E: "31 de agosto de 2019." } },
+      { id: "IBADE19-31", banca: "IBADE 2019", numOriginal: 31, disc: "Conhecimentos Técnicos", gabarito: "D",
+        enunciado: "Cômodo é todo compartimento coberto por um teto, limitado por paredes e que seja parte integrante do domicílio. Com base nesse conceito, considera(m)-se cômodo(s):",
+        opcoes: { A: "garagem", B: "varandas abertas", C: "mezanino", D: "banheiro", E: "cozinha americana" } },
+      { id: "IBADE19-32", banca: "IBADE 2019", numOriginal: 32, disc: "Conhecimentos Técnicos", gabarito: "C",
+        enunciado: "O Recenseador José, durante seu trabalho de campo, encontrou um trecho retangular de uma área urbana, delimitado por uma estrada de ferro. Identificou aquele trecho como um(a):",
+        opcoes: { A: "Face", B: "Logradouro", C: "Quadra", D: "Loteamento", E: "Posto de Coleta" } },
+      { id: "IBADE19-33", banca: "IBADE 2019", numOriginal: 33, disc: "Conhecimentos Técnicos", gabarito: "E",
+        enunciado: "Classifique os Setores Censitários (1. Área urbana alta densidade; 2. Área urbana baixa densidade; 3. Núcleo Urbano; 4. Aglomerado rural; 5. Área rural exclusive aglomerado) conforme as descrições: baixa densidade/expansão; dispersão rural/agropecuária; aglomerações urbanas <1km ou loteamentos; alta densidade urbana; aglomerados rurais <=50m e >1km.",
+        opcoes: { A: "3, 4, 2, 1, 5", B: "5, 2, 3, 1, 4", C: "2, 5, 4, 1, 3", D: "2, 3, 5, 4, 1", E: "2, 5, 3, 1, 4" } },
+      { id: "IBADE19-34", banca: "IBADE 2019", numOriginal: 34, disc: "Conhecimentos Técnicos", gabarito: "A",
+        enunciado: "Antônia percebeu que um questionário tinha menor número de quesitos para registrar características do domicílio e de seus moradores na data de referência. A qual questionário se refere e se deverá aplicá-lo a todos os domicílios:",
+        opcoes: { A: "Básico e sim.", B: "Da Amostra e não.", C: "Primário e sim", D: "Da Amostra e sim.", E: "Básico e não." } },
+      { id: "IBADE19-35", banca: "IBADE 2019", numOriginal: 35, disc: "Conhecimentos Técnicos", gabarito: "C",
+        enunciado: "Quais são os dois instrumentos de trabalho disponíveis, durante a coleta de dados, ao recenseador?",
+        opcoes: {
+          A: "Lista prévia de endereços e o Questionário Básico.",
+          B: "Mapa do Setor Censitário (em papel) e a lista prévia de endereços.",
+          C: "Mapa do Setor Censitário (em papel) e o Dispositivo Móvel de Coleta (DMC).",
+          D: "Dispositivo Móvel de Coleta (DMC) e o Questionário Básico.",
+          E: "Mapa do Setor Censitário (digital) e o Questionário da Amostra."
+        } },
+      { id: "IBADE19-36", banca: "IBADE 2019", numOriginal: 36, disc: "Conhecimentos Técnicos", gabarito: "B",
+        enunciado: "Quem exercerá as tarefas de supervisão da operação censitária, com atenção às questões técnicas e de informática, exercendo tarefas administrativas como renovação de contratos e avaliação de recenseadores?",
+        opcoes: { A: "Coordenador do senso", B: "Agente Censitário Supervisor", C: "Coordenador de área", D: "Agente Censitário Municipal", E: "Coordenador Censitário de Subárea" } },
+      { id: "IBADE19-37", banca: "IBADE 2019", numOriginal: 37, disc: "Conhecimentos Técnicos", gabarito: "D",
+        enunciado: "Em caso de resistência à prestação de informações ao IBGE, após argumentos convincentes, se a recusa persistir, o que o Recenseador deve fazer?",
+        opcoes: {
+          A: "Retornar no dia seguinte à residência do informante que se recusou a prestar informações para uma nova tentativa.",
+          B: "Solicitar apoio policial para exigir que o informante preste as informações necessárias.",
+          C: "Multar o informante por recusa de atendimento.",
+          D: "Comunicar a recusa ao Supervisor para receber novas orientações.",
+          E: "Solicitar ao supervisor que abra um processo administrativo para avaliar a conduta do informante."
+        } },
+      { id: "IBADE19-38", banca: "IBADE 2019", numOriginal: 38, disc: "Conhecimentos Técnicos", gabarito: "E",
+        enunciado: "A abordagem aos moradores é um momento crítico da coleta. Portanto, o recenseador NÃO deve:",
+        opcoes: {
+          A: "Vestir-se de forma adequada e discreta, e estar sempre portando o crachá de identificação.",
+          B: "Ser objetivo e falar brevemente o que deseja.",
+          C: "Cumprimentar o informante, demonstrando que é uma pessoa credenciada e treinada para realizar a coleta pelo IBGE.",
+          D: "Demonstrar profissionalismo e credibilidade.",
+          E: "Falar informalmente, com o uso de gírias, para que o informante fique mais à vontade."
+        } },
+      { id: "IBADE19-39", banca: "IBADE 2019", numOriginal: 39, disc: "Conhecimentos Técnicos", gabarito: "B",
+        enunciado: "Joana e Antônia moram no térreo (cada uma com seu quarto). José e Maria são casados e moram no 2º andar com acesso independente. Hugo mora no porão acessado pela sala de estar de Joana e Antônia. Quantos domicílios existem na situação narrada?",
+        opcoes: { A: "1", B: "2", C: "3", D: "4", E: "5" } },
+      { id: "IBADE19-40", banca: "IBADE 2019", numOriginal: 40, disc: "Conhecimentos Técnicos", gabarito: "D",
+        enunciado: "Caso venha a encontrar alguma dificuldade durante o trabalho, o recenseador deverá se reportar ao:",
+        opcoes: { A: "Agente Censitário Municipal.", B: "Coordenador do Censo.", C: "Agente Comunitário.", D: "Agente Censitário Supervisor.", E: "Coordenador Censitário de Subárea." } },
+      { id: "IBADE19-41", banca: "IBADE 2019", numOriginal: 41, disc: "Conhecimentos Técnicos", gabarito: "C",
+        enunciado: "Analise os itens indicados no crachá do recenseador (1: foto, 2: QR code, 3: dados de identificação) e assinale a alternativa correta:",
+        opcoes: {
+          A: "3 QRcode para confirmar os dados do recenseador diretamente do site do IBGE.",
+          B: "1 foto do Agente Censitário Supervisor daquele Recenseador.",
+          C: "1 - foto do Recenseador.",
+          D: "2 QRcode para confirmar os dados do informante diretamente do site do IBGE.",
+          E: "2 - dados do Recenseador."
+        } },
+      { id: "IBADE19-42", banca: "IBADE 2019", numOriginal: 42, disc: "Conhecimentos Técnicos", gabarito: "A",
+        enunciado: "Assinale a alternativa correta acerca de latitude:",
+        opcoes: {
+          A: "é o afastamento, medido em graus, da linha do Equador até um ponto qualquer da superfície terrestre.",
+          B: "ela vai de 0° a 180° e pode ser Norte ou Sul.",
+          C: "é o afastamento, medido em graus, do meridiano de Greenwich até um ponto qualquer da superfície terrestre.",
+          D: "ela vai de 0° a 90° e pode ser Leste ou Oeste.",
+          E: "é o afastamento, medido em graus, da linha do trópico de capricórnio até um ponto qualquer da superfície terrestre."
+        } },
+      { id: "IBADE19-43", banca: "IBADE 2019", numOriginal: 43, disc: "Conhecimentos Técnicos", gabarito: "E",
+        enunciado: "A remuneração mensal do recenseador será por produção. O ganho total do recenseador (produção + salário-família, quando houver) refere-se à:",
+        opcoes: { A: "remuneração líquida.", B: "proventos.", C: "remuneração por rescisão.", D: "subsídios.", E: "remuneração bruta." } },
+      { id: "IBADE19-44", banca: "IBADE 2019", numOriginal: 44, disc: "Conhecimentos Técnicos", gabarito: "A",
+        enunciado: "Quem é o recenseador?",
+        opcoes: {
+          A: "É o responsável por fazer o trabalho da coleta de dados por meio de entrevistas com os moradores, aquele que está em contato direto com o público",
+          B: "É o responsável por distribuir tarefas e pelos equipamentos de coleta, assim como por acompanhar o desenvolvimento dos trabalhos",
+          C: "É o elo entre aqueles que coletam as informações e aqueles que gerenciam o Posto de Coleta",
+          D: "É o responsável por exercer as tarefas de supervisão da operação censitária, com atenção às questões técnicas e de informática",
+          E: "É o responsável por fornecer informações, material necessário, instrumentos de trabalho e assistência permanente"
+        } },
+      { id: "IBADE19-45", banca: "IBADE 2019", numOriginal: 45, disc: "Conhecimentos Técnicos", gabarito: "B",
+        enunciado: "É considerado morador o indivíduo que permanece na condição de morador mesmo que esteja ausente do domicílio (sua residência habitual) por um período que não ultrapasse a:",
+        opcoes: { A: "3 meses.", B: "1 ano.", C: "8 meses.", D: "2 anos.", E: "6 meses." } },
+      { id: "IBADE19-46", banca: "IBADE 2019", numOriginal: 46, disc: "Conhecimentos Técnicos", gabarito: "E",
+        enunciado: "Sobre a importância do Censo Demográfico: I - retrata o perfil da população e características dos domicílios; II - fornece informações para planejar políticas e investimentos públicos; III - afirma que o último ocorreu em 2015. Estão corretos os itens:",
+        opcoes: { A: "I, somente.", B: "I e III.", C: "II e III.", D: "I, II e III.", E: "I e II." } },
+      { id: "IBADE19-47", banca: "IBADE 2019", numOriginal: 47, disc: "Conhecimentos Técnicos", gabarito: "C",
+        enunciado: "Qual a importância do Manual do Recenseador?",
+        opcoes: {
+          A: "Porque é fundamental para a localização do Recenseador em campo e para o trabalho de coleta.",
+          B: "Pois exibe o Mapa do setor por meio de uma imagem, obtida por satélites, da área do setor e das áreas que o rodeiam.",
+          C: "Porque é usado como recurso instrucional durante seu treinamento, além de fonte de consulta para o seu trabalho de coleta de dados.",
+          D: "Para registro e armazenamento das informações coletadas em campo.",
+          E: "Porque é a principal ferramenta de trabalho no cotidiano do Recenseador."
+        } },
+      { id: "IBADE19-48", banca: "IBADE 2019", numOriginal: 48, disc: "Conhecimentos Técnicos", gabarito: "A",
+        enunciado: "Setor Censitário com mais de 50 domicílios associados a Projetos de Assentamento, caracterizado pelo adensamento de domicílios de famílias de assentamento rural. A qual tipo de Setor Censitário se refere?",
+        opcoes: { A: "Convento / Hospital (conforme gabarito da prova X)", B: "Agrovila do PA (Projeto de Assentamento)", C: "Aglomerado Subnormal", D: "Agrupamento Quilombola", E: "Setor com Baixo Patamar Domiciliar" } },
+      { id: "IBADE19-49", banca: "IBADE 2019", numOriginal: 49, disc: "Conhecimentos Técnicos", gabarito: "C",
+        enunciado: "NÃO é considerado como componente do endereço:",
+        opcoes: { A: "quadra.", B: "complemento.", C: "coordenadas geográficas.", D: "número.", E: "Logradouro." } },
+      { id: "IBADE19-50", banca: "IBADE 2019", numOriginal: 50, disc: "Conhecimentos Técnicos", gabarito: "D",
+        enunciado: "Para definir e caracterizar corretamente a existência de um ou mais domicílios em uma mesma propriedade ou terreno, é essencial o estabelecimento dos seguintes critérios:",
+        opcoes: {
+          A: "Impessoalidade e Independência.",
+          B: "Determinação e Separação.",
+          C: "Unidade e Impessoalidade.",
+          D: "Separação e Independência.",
+          E: "Unidade e Interdependência."
+        } }
+    ];
+
+    let questoesAtivas = [];
+    let respostas = {};
+    let revisao = {};
+    let finalizado = false;
+    let filtroAtual = "ALL";
+    let apenasPendencias = false;
+
+    let duracaoInicial = 14400;
+    let tempoRestante = 14400;
+    let timerRodando = true;
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function gerarSelecaoQuestoes() {
+      const bancaSel = document.getElementById("selectBancaProva").value;
+      const modoSel = document.getElementById("selectQtdAleatoria").value;
+
+      let pool = bancaSel === "ALL"
+        ? [...BANCO_QUESTOES]
+        : BANCO_QUESTOES.filter(q => q.banca === bancaSel);
+
+      if (modoSel === "SEQUENTIAL") {
+        questoesAtivas = pool;
+      } else if (modoSel === "ALL_SHUFFLED") {
+        questoesAtivas = shuffleArray(pool);
+      } else {
+        const qtd = parseInt(modoSel.replace("RANDOM_", ""), 10) || 20;
+        questoesAtivas = shuffleArray(pool).slice(0, Math.min(qtd, pool.length));
+      }
+
+      respostas = {};
+      revisao = {};
+      finalizado = false;
+      apenasPendencias = false;
+      filtroAtual = "ALL";
+      tempoRestante = duracaoInicial;
+      timerRodando = true;
+
+      document.querySelectorAll(".filtro-btn").forEach((b, idx) => {
+        b.className = idx === 0
+          ? "filtro-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white cursor-pointer"
+          : "filtro-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer";
+      });
+
+      document.getElementById("timerDisplay").textContent = formatarTempo(tempoRestante);
+      document.getElementById("timerDisplay").classList.remove("text-rose-400");
+      document.getElementById("painelResultado").classList.add("hidden");
+
+      const labelsBanca = {
+        ALL: "FGV 2021 + IBADE 2019",
+        FGV_2021: "FGV • 2021 (Tipo 1)",
+        IBADE_2019: "IBADE • 2019 (Prova X)"
+      };
+      document.getElementById("badgeProvaAtual").textContent = `${labelsBanca[bancaSel]} • ${questoesAtivas.length}Q`;
+      document.getElementById("totalQuestoesMapa").textContent = `${questoesAtivas.length} questões`;
+
+      renderizar();
+    }
+
+    function formatarTempo(seg) {
+      const s = Math.max(0, seg);
+      const h = String(Math.floor(s / 3600)).padStart(2, "0");
+      const m = String(Math.floor((s % 3600) / 60)).padStart(2, "0");
+      const r = String(s % 60).padStart(2, "0");
+      return `${h}:${m}:${r}`;
+    }
+
+    setInterval(() => {
+      if (timerRodando && !finalizado && tempoRestante > 0) {
+        tempoRestante--;
+        document.getElementById("timerDisplay").textContent = formatarTempo(tempoRestante);
+        if (tempoRestante <= 600) {
+          document.getElementById("timerDisplay").classList.add("text-rose-400");
+        }
+      }
+    }, 1000);
+
+    document.getElementById("btnToggleTimer").addEventListener("click", () => {
+      timerRodando = !timerRodando;
+      document.getElementById("btnToggleTimer").textContent = timerRodando ? "Pausar" : "Retomar";
+    });
+
+    document.getElementById("selectDuracao").addEventListener("change", (e) => {
+      duracaoInicial = parseInt(e.target.value, 10);
+      tempoRestante = duracaoInicial;
+      document.getElementById("timerDisplay").textContent = formatarTempo(tempoRestante);
+    });
+
+    function renderizar() {
+      const container = document.getElementById("listaQuestoes");
+      const mapa = document.getElementById("mapaQuestoes");
+
+      const filtradas = questoesAtivas.filter((q, idx) => {
+        q._pos = idx + 1;
+        if (filtroAtual !== "ALL" && q.disc !== filtroAtual) return false;
+        if (apenasPendencias && finalizado) {
+          if (q.gabarito === "*") return false;
+          if (respostas[q.id] === q.gabarito) return false;
+        }
+        return true;
+      });
+
+      container.innerHTML = filtradas.map((q) => {
+        const idxReal = questoesAtivas.findIndex(item => item.id === q.id) + 1;
+        const marc = respostas[q.id] || null;
+        const rev = !!revisao[q.id];
+        const anulada = q.gabarito === "*";
+
+        let statusBadge = "";
+        if (finalizado) {
+          if (anulada) {
+            statusBadge = `<span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">Questão Anulada</span>`;
+          } else if (!marc) {
+            statusBadge = `<span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">Em Branco • Gab: ${q.gabarito}</span>`;
+          } else if (marc === q.gabarito) {
+            statusBadge = `<span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Correta (${q.gabarito})</span>`;
+          } else {
+            statusBadge = `<span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800">Incorreta • Gab: ${q.gabarito}</span>`;
+          }
+        }
+
+        const opcoesHtml = Object.entries(q.opcoes).map(([letra, texto]) => {
+          const isSelected = marc === letra;
+          const isCorrect = !anulada && q.gabarito === letra;
+
+          let btnClass = "border-slate-200 hover:border-blue-300 hover:bg-slate-50 text-slate-800";
+          if (!finalizado && isSelected) {
+            btnClass = "border-blue-600 bg-blue-50/80 text-blue-950 ring-1 ring-blue-600";
+          } else if (finalizado) {
+            if (isCorrect) {
+              btnClass = "border-emerald-500 bg-emerald-50 text-emerald-950 font-semibold";
+            } else if (isSelected && !isCorrect) {
+              btnClass = "border-rose-500 bg-rose-50 text-rose-950";
+            }
+          }
+
+          return `
+            <button type="button" ${finalizado ? "disabled" : ""} onclick="selecionar('${q.id}', '${letra}')"
+              class="w-full text-left p-3 rounded-xl border transition flex items-start gap-3 ${btnClass} ${finalizado ? "cursor-default" : "cursor-pointer"}">
+              <span class="w-6 h-6 rounded-full border text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 ${
+                isSelected ? "bg-blue-600 border-blue-600 text-white" : "border-slate-300 text-slate-600 bg-white"
+              }">${letra}</span>
+              <span class="text-xs sm:text-sm leading-relaxed">${texto}</span>
+            </button>
+          `;
+        }).join("");
+
+        return `
+          <article id="q-${idxReal}" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 space-y-4">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-mono-num text-xs font-extrabold px-2.5 py-1 rounded-lg bg-slate-900 text-white">Q. ${String(idxReal).padStart(2, "0")}</span>
+                <span class="text-xs font-semibold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-lg">${q.disc}</span>
+                <span class="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">${q.banca} • Q.${q.numOriginal}</span>
+              </div>
+              <div class="flex items-center gap-2">
+                ${statusBadge}
+                <button type="button" onclick="toggleRevisao('${q.id}')"
+                  class="text-xs font-semibold px-2.5 py-1 rounded-lg border transition cursor-pointer ${
+                    rev ? "bg-amber-100 border-amber-300 text-amber-900" : "bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100"
+                  }">
+                  ${rev ? "Marcada p/ revisão" : "Revisar"}
+                </button>
+              </div>
+            </div>
+
+            <div class="text-sm text-slate-800 whitespace-pre-line leading-relaxed font-medium">${q.enunciado}</div>
+
+            <div class="space-y-2">${opcoesHtml}</div>
+          </article>
+        `;
+      }).join("");
+
+      mapa.innerHTML = questoesAtivas.map((q, idx) => {
+        const pos = idx + 1;
+        const marc = respostas[q.id];
+        const rev = !!revisao[q.id];
+        let cls = "bg-slate-100 text-slate-700 border-slate-200 hover:border-blue-400";
+
+        if (finalizado) {
+          if (q.gabarito === "*") cls = "bg-amber-200 text-amber-950 border-amber-400 font-bold";
+          else if (!marc) cls = "bg-slate-200 text-slate-600 border-slate-300";
+          else if (marc === q.gabarito) cls = "bg-emerald-500 text-white border-emerald-600 font-bold";
+          else cls = "bg-rose-500 text-white border-rose-600 font-bold";
+        } else {
+          if (marc) cls = "bg-blue-600 text-white border-blue-700 font-bold";
+          else if (rev) cls = "bg-amber-100 text-amber-900 border-amber-400 font-bold";
+        }
+
+        return `
+          <a href="#q-${pos}" class="h-8 rounded-lg border text-xs font-mono-num flex items-center justify-center transition ${cls}">
+            ${pos}
+          </a>
+        `;
+      }).join("");
+
+      const totalResp = Object.keys(respostas).length;
+      document.getElementById("contadorRespondidas").textContent = `${totalResp}/${questoesAtivas.length}`;
+    }
+
+    function selecionar(id, letra) {
+      if (finalizado) return;
+      if (respostas[id] === letra) {
+        delete respostas[id];
+      } else {
+        respostas[id] = letra;
+      }
+      renderizar();
+    }
+
+    function toggleRevisao(id) {
+      revisao[id] = !revisao[id];
+      renderizar();
+    }
+
+    document.querySelectorAll(".filtro-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".filtro-btn").forEach(b => {
+          b.className = "filtro-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer";
+        });
+        btn.className = "filtro-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white cursor-pointer";
+        filtroAtual = btn.dataset.disc;
+        renderizar();
+      });
+    });
+
+    document.getElementById("btnSortearNova").addEventListener("click", gerarSelecaoQuestoes);
+    document.getElementById("selectBancaProva").addEventListener("change", gerarSelecaoQuestoes);
+    document.getElementById("selectQtdAleatoria").addEventListener("change", gerarSelecaoQuestoes);
+
+    document.getElementById("btnFinalizar").addEventListener("click", () => {
+      finalizado = true;
+      timerRodando = false;
+      apenasPendencias = false;
+
+      let acertos = 0, erros = 0, branco = 0, anuladas = 0;
+      const porDisc = {};
+
+      questoesAtivas.forEach(q => {
+        if (!porDisc[q.disc]) porDisc[q.disc] = { total: 0, acertos: 0, erros: 0, branco: 0 };
+        if (q.gabarito === "*") {
+          anuladas++;
+          return;
+        }
+        porDisc[q.disc].total++;
+        const marc = respostas[q.id];
+        if (!marc) {
+          branco++;
+          porDisc[q.disc].branco++;
+        } else if (marc === q.gabarito) {
+          acertos++;
+          porDisc[q.disc].acertos++;
+        } else {
+          erros++;
+          porDisc[q.disc].erros++;
+        }
+      });
+
+      const validas = questoesAtivas.length - anuladas;
+      const pct = validas > 0 ? ((acertos / validas) * 100).toFixed(1).replace(".", ",") : "0,0";
+
+      document.getElementById("statAproveitamento").textContent = `${pct}%`;
+      document.getElementById("statAcertos").textContent = acertos;
+      document.getElementById("statErros").textContent = erros;
+      document.getElementById("statBranco").textContent = branco;
+      document.getElementById("statAnuladas").textContent = anuladas;
+
+      const tempoGastoSeg = Math.max(0, (duracaoInicial - tempoRestante));
+      document.getElementById("resumoTempoGasto").textContent =
+        `Tempo utilizado: ${formatarTempo(tempoGastoSeg)} • ${validas} questões válidas${anuladas > 0 ? ` (+${anuladas} anulada)` : ""}`;
+
+      const gridDisc = document.getElementById("gridDisciplinas");
+      gridDisc.innerHTML = Object.entries(porDisc).map(([nome, d]) => {
+        const p = d.total > 0 ? Math.round((d.acertos / d.total) * 100) : 0;
+        return `
+          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/60">
+            <div class="flex items-center justify-between text-xs font-bold text-slate-800 mb-1.5">
+              <span>${nome}</span>
+              <span class="font-mono-num text-blue-700">${d.acertos}/${d.total} (${p}%)</span>
+            </div>
+            <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden mb-2">
+              <div class="bg-blue-600 h-full" style="width: ${p}%"></div>
+            </div>
+            <div class="flex gap-3 text-[11px] text-slate-500">
+              <span>Acertos: <strong class="text-emerald-700">${d.acertos}</strong></span>
+              <span>Erros: <strong class="text-rose-700">${d.erros}</strong></span>
+              <span>Em branco: <strong>${d.branco}</strong></span>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("painelResultado").classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      renderizar();
+    });
+
+    document.getElementById("btnRevisarTodas").addEventListener("click", () => {
+      apenasPendencias = false;
+      renderizar();
+    });
+
+    document.getElementById("btnRefazerErradas").addEventListener("click", () => {
+      apenasPendencias = true;
+      renderizar();
+    });
+
+    document.getElementById("btnNovoSimulado").addEventListener("click", gerarSelecaoQuestoes);
+
+    gerarSelecaoQuestoes();
+  </script>
+</body>
+</html>
